@@ -1,0 +1,60 @@
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python virtual environments
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Generated artifacts and uploads
+backend/storage/
+*.wav
+
+# Google OAuth credentials
+credentials.json
+client_secret*.json
+token.json
+
+# Logs
+*.log
+logs/
+
+# Frontend
+node_modules/
+.next/
+out/
+dist/
+.vercel/
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+# Pre-hackathon experimental scripts
+/test_chat.py
+/test_config.py
+/test_stt.py
+/test_translation.py
+/test_tts.py
