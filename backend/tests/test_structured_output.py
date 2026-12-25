@@ -1,4 +1,3 @@
-
 import json
 
 from unittest.mock import Mock, patch
@@ -263,10 +262,13 @@ def test_structured_generation():
         mock_llm.complete.call_args.args[0]
     )
 
-    assert (
-        sent_request.response_format
-        == "json_object"
-    )
+    assert sent_request.response_format == "json_schema"
+    config = sent_request.json_schema_config
+    assert config is not None
+    assert config.name == "karya_execution_plan"
+    assert config.strict is True
+    assert config.schema_definition == ExecutionPlan.model_json_schema()
+    assert request.json_schema_config is None
 
     assert request.response_format == "text"
 

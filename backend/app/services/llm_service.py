@@ -4,6 +4,7 @@ from time import perf_counter
 from ..core.config import get_settings
 
 from ..core.exceptions import (
+    KaryaError,
     SarvamResponseError,
 )
 
@@ -27,8 +28,6 @@ class LLMService:
     ) -> LLMCompletionResponse:
 
         settings = get_settings()
-
-        client = get_sarvam_client()
 
         temperature = (
             request.temperature
@@ -55,11 +54,17 @@ class LLMService:
             "reasoning_effort": request.reasoning_effort,
         }
 
-        if request.response_format == "json_object":
+        response_format = self._build_response_format(
+            request
+        )
 
-            completion_options["response_format"] = {
-                "type": "json_object",
-            }
+        if response_format is not None:
+
+            completion_options["response_format"] = (
+                response_format
+            )
+
+        client = get_sarvam_client()
 
         started_at = perf_counter()
 
@@ -142,6 +147,58 @@ class LLMService:
             finish_reason=finish_reason,
             usage=usage,
             latency_ms=latency_ms,
+        )
+
+    @staticmethod
+    def _build_response_format(
+        request: LLMCompletionRequest,
+    ) -> dict | None:
+
+        if request.response_format == "text":
+
+            return None
+
+        if request.response_format == "json_object":
+
+            return {
+                "type": "json_object",
+            }
+
+        if request.response_format == "json_schema":
+
+            config = request.json_schema_config
+
+            if config is None:
+
+                raise KaryaError(
+                    message=(
+                        "JSON schema configuration is missing."
+                    ),
+                    code="LLM_SCHEMA_CONFIGURATION_ERROR",
+                    status_code=500,
+                )
+
+            schema_payload = {
+                "name": config.name,
+                "schema": config.schema_definition,
+                "strict": config.strict,
+            }
+
+            if config.description is not None:
+
+                schema_payload["description"] = (
+                    config.description
+                )
+
+            return {
+                "type": "json_schema",
+                "json_schema": schema_payload,
+            }
+
+        raise KaryaError(
+            message="Unsupported LLM response format.",
+            code="LLM_RESPONSE_FORMAT_ERROR",
+            status_code=500,
         )
 
     @staticmethod

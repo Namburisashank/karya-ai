@@ -1,7 +1,7 @@
 
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .common import RequestSchema, ResponseSchema
 
@@ -18,6 +18,26 @@ class LLMMessage(RequestSchema):
         min_length=1,
         max_length=30000,
     )
+
+
+class LLMJsonSchema(RequestSchema):
+
+    name: str = Field(
+        min_length=1,
+        max_length=64,
+        pattern=r"^[a-zA-Z0-9_-]+$",
+    )
+
+    description: str | None = Field(
+        default=None,
+        max_length=1000,
+    )
+
+    schema_definition: dict[str, Any] = Field(
+        min_length=1,
+    )
+
+    strict: bool = True
 
 
 class LLMCompletionRequest(RequestSchema):
@@ -49,7 +69,31 @@ class LLMCompletionRequest(RequestSchema):
     response_format: Literal[
         "text",
         "json_object",
+        "json_schema",
     ] = "text"
+
+    json_schema_config: LLMJsonSchema | None = None
+
+    @model_validator(mode="after")
+    def validate_response_format(self):
+
+        if self.response_format == "json_schema":
+
+            if self.json_schema_config is None:
+
+                raise ValueError(
+                    "JSON schema configuration is required "
+                    "for json_schema response format."
+                )
+
+        elif self.json_schema_config is not None:
+
+            raise ValueError(
+                "JSON schema configuration is only allowed "
+                "with json_schema response format."
+            )
+
+        return self
 
 
 class LLMTokenUsage(ResponseSchema):

@@ -1,5 +1,7 @@
-﻿
-from ..core.exceptions import SarvamResponseError
+from ..core.exceptions import (
+    KaryaError,
+    SarvamResponseError,
+)
 
 from ..schemas.agent import (
     AgentPlanningRequest,
@@ -24,6 +26,8 @@ from .prompts import (
     build_planner_system_prompt,
 )
 
+from .recipient_guard import guard_email_recipients
+
 from .context import (
     build_temporal_context,
     build_user_context,
@@ -37,7 +41,8 @@ Use the supplied application date and timezone
 to interpret relative dates and times.
 
 Examples include tomorrow, next Monday,
-this evening, à°°à±‡à°ªà± and à¤•à¤².
+this evening, \u0c30\u0c47\u0c2a\u0c41
+and \u0915\u0932.
 
 Do not invent an exact time when the user
 has not supplied enough information.
@@ -78,7 +83,6 @@ class AgentPlanner:
         self,
         service: StructuredOutputService | None = None,
     ):
-
         self.service = (
             service
             if service is not None
@@ -110,9 +114,6 @@ class AgentPlanner:
         )
 
         if len(user_content) > 30000:
-
-            from ..core.exceptions import KaryaError
-
             raise KaryaError(
                 message="Planning context is too large.",
                 code="PLANNING_CONTEXT_TOO_LARGE",
@@ -142,15 +143,15 @@ class AgentPlanner:
         )
 
         execution_plan = result.data
-
         completion = result.completion
 
         if execution_plan.language != request.language:
-
             raise SarvamResponseError(
                 "The generated plan does not match "
                 "the requested language."
             )
+
+        execution_plan = guard_email_recipients(execution_plan, request)
 
         requires_clarification = bool(
             execution_plan.missing_information
@@ -170,14 +171,9 @@ class AgentPlanner:
         return AgentPlanningResponse(
             plan=execution_plan,
             metadata=metadata,
-            requires_clarification=(
-                requires_clarification
-            ),
-            has_actionable_work=(
-                has_actionable_work
-            ),
+            requires_clarification=requires_clarification,
+            has_actionable_work=has_actionable_work,
         )
 
 
 agent_planner = AgentPlanner()
-

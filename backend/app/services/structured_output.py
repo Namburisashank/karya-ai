@@ -1,5 +1,7 @@
 
 import json
+import logging
+import re
 
 from dataclasses import dataclass
 from typing import Generic, TypeVar
@@ -11,10 +13,16 @@ from ..core.exceptions import SarvamResponseError
 from ..schemas.llm import (
     LLMCompletionRequest,
     LLMCompletionResponse,
+    LLMJsonSchema,
 )
 
-from .llm_service import LLMService, llm_service
+from .llm_service import (
+    LLMService,
+    llm_service,
+)
 
+
+logger = logging.getLogger(__name__)
 
 SchemaType = TypeVar(
     "SchemaType",
@@ -26,7 +34,6 @@ SchemaType = TypeVar(
 class StructuredCompletionResult(Generic[SchemaType]):
 
     data: SchemaType
-
     completion: LLMCompletionResponse
 
 
@@ -37,7 +44,6 @@ def reject_duplicate_keys(pairs):
     for key, value in pairs:
 
         if key in result:
-
             raise ValueError(
                 "Duplicate JSON object key."
             )
@@ -61,12 +67,46 @@ class StructuredOutputService:
     def __init__(
         self,
         service: LLMService | None = None,
+        diagnostics: bool = False,
     ):
 
         self.service = (
             service
             if service is not None
             else llm_service
+        )
+
+        self.diagnostics = diagnostics
+
+    @staticmethod
+    def build_schema_config(
+        schema: type[SchemaType],
+    ) -> LLMJsonSchema:
+
+        schema_name = re.sub(
+            r"(?<!^)(?=[A-Z])",
+            "_",
+            schema.__name__,
+        ).lower()
+
+        schema_name = re.sub(
+            r"[^a-zA-Z0-9_-]",
+            "_",
+            schema_name,
+        )
+
+        schema_name = (
+            f"karya_{schema_name}"
+        )[:64]
+
+        return LLMJsonSchema(
+            name=schema_name,
+            description=(
+                "A structured response for Karya AI "
+                f"following the {schema.__name__} schema."
+            ),
+            schema_definition=schema.model_json_schema(),
+            strict=True,
         )
 
     def parse(
@@ -89,10 +129,7 @@ class StructuredOutputService:
                 parse_constant=reject_invalid_constant,
             )
 
-        except (
-            ValueError,
-            RecursionError,
-        ):
+        except (ValueError, RecursionError):
 
             raise SarvamResponseError(
                 "The AI provider returned invalid JSON."
@@ -108,7 +145,30 @@ class StructuredOutputService:
 
             return schema.model_validate(payload)
 
-        except ValidationError:
+        except ValidationError as error:
+
+            if self.diagnostics:
+
+                errors = error.errors(
+                    include_input=False,
+                    include_context=False,
+                    include_url=False,
+                )
+
+                for item in errors:
+
+                    location = ".".join(
+                        str(part)
+                        for part in item["loc"]
+                    )
+
+                    logger.warning(
+                        "Schema validation failed: "
+                        "schema=%s field=%r error_type=%s",
+                        schema.__name__,
+                        location or "root",
+                        item["type"],
+                    )
 
             raise SarvamResponseError(
                 "The AI response failed schema validation."
@@ -120,10 +180,25 @@ class StructuredOutputService:
         schema: type[SchemaType],
     ) -> StructuredCompletionResult[SchemaType]:
 
-        structured_request = request.model_copy(
-            update={
-                "response_format": "json_object",
+        schema_config = self.build_schema_config(
+            schema
+        )
+
+        request_data = request.model_dump()
+
+        request_data.update(
+            {
+                "response_format": "json_schema",
+                "json_schema_config": (
+                    schema_config.model_dump()
+                ),
             }
+        )
+
+        structured_request = (
+            LLMCompletionRequest.model_validate(
+                request_data
+            )
         )
 
         completion = self.service.complete(
