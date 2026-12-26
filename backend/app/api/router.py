@@ -15,3 +15,7 @@ api_router.include_router(artifact_router)
 from .connections import router as connections_router
 
 api_router.include_router(connections_router)
+
+from .voice import router as voice_router
+
+api_router.include_router(voice_router)
