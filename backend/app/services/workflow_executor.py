@@ -6,7 +6,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from ..agent.action_dependencies import DependencyState, check_dependencies
-from ..agent.execution_policy import ACTIVE_WORKFLOW_STATES, require_approval, require_local_dispatch
+from ..agent.execution_policy import ACTIVE_WORKFLOW_STATES, require_approval
 from ..agent.first_move import FirstMoveEngine
 from ..agent.result_policy import ARTIFACT_TYPES, TERMINAL, verify_artifact_file, workflow_state
 from ..core.enums import ActionStatus, LogLevel, WorkflowStatus
@@ -61,7 +61,7 @@ class WorkflowExecutor:
                         registry=self.dispatcher.registry,
                     )
                     require_approval(snapshot.action, snapshot.definition, user_id, snapshot.digest)
-                    require_local_dispatch(snapshot.definition, snapshot.parameters.model_dump(mode="json"))
+                    self.dispatcher.check_local_dispatch(snapshot.definition, snapshot.parameters.model_dump(mode="json"))
                 except KaryaError:
                     continue
                 selected = action.id

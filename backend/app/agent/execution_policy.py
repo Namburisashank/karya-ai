@@ -92,7 +92,12 @@ def require_approval(action, definition: ToolDefinition, user_id: str, digest: s
         raise KaryaError("Action is not ready.", "ACTION_NOT_AVAILABLE", 409)
 
 
-def require_local_dispatch(definition: ToolDefinition, parameters: dict) -> None:
+def require_local_dispatch(
+    definition: ToolDefinition,
+    parameters: dict,
+    *,
+    verified_attachment_handler: bool = False,
+) -> None:
     """Connected tools and attachments fail closed until their gates exist."""
     if (
         definition.action_type not in LOCAL_ACTIONS
@@ -103,7 +108,11 @@ def require_local_dispatch(definition: ToolDefinition, parameters: dict) -> None
             "Connected tool execution is not enabled yet.",
             "CONNECTED_EXECUTION_DISABLED", 501,
         )
-    if parameters.get("attachment_artifact_ids"):
+    if parameters.get("attachment_artifact_ids") and not (
+        verified_attachment_handler
+        and definition.implemented
+        and definition.action_type == ActionType.PREPARE_EMAIL
+    ):
         raise KaryaError(
             "Attachment file verification is not enabled yet.",
             "ATTACHMENT_EXECUTION_DISABLED", 501,

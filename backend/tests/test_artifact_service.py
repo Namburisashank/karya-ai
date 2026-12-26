@@ -202,3 +202,219 @@ class ArtifactServiceTests(TestCase):
         self.assertEqual(self.read(aid).content, self.data)
         executor.run_next(self.factory, user_id=self.context.user_id, workflow_id=self.context.workflow_id)
         self.assertEqual(calls, [self.context.action_id])
+
+
+    def create_email_action(self, document_id=None):
+        with self.factory() as db:
+            action = Action(
+                workflow_id=self.context.workflow_id,
+                sequence_number=2,
+                action_type="prepare_email",
+                title="Prepare email",
+                description="Prepare a local email draft.",
+                status="running",
+                risk_level="low",
+                requires_approval=False,
+                parameters={
+                    "recipient": "friend@example.invalid",
+                    "subject": "Python notes",
+                    "body": "Please review the attached notes.",
+                },
+                depends_on=[self.context.action_id] if document_id else [],
+                idempotency_key=uuid4().hex * 2,
+                attempt_count=1,
+                started_at=utc_now(),
+            )
+
+            db.add(action)
+            db.flush()
+
+            context = ToolContext(
+                self.context.user_id,
+                self.context.workflow_id,
+                action.id,
+                action.idempotency_key,
+            )
+
+            db.commit()
+
+        return context
+
+    def execute_email(self, context, document_id=None):
+        from backend.app.tools.email_tool import PrepareEmailTool
+        from backend.app.schemas.tool_parameters import PrepareEmailParameters
+
+        tool = PrepareEmailTool(
+            session_factory=self.factory,
+            artifact_root=self.root,
+        )
+
+        parameters = PrepareEmailParameters(
+            recipient="friend@example.invalid",
+            subject="Python notes",
+            body="Please review the notes.",
+            attachment_artifact_ids=[document_id] if document_id else [],
+        )
+
+        return tool.execute(context, parameters)
+
+    def finalize_email(self, context, result):
+        with self.factory() as db:
+            action = db.get(Action, context.action_id)
+            action.status = "completed"
+            action.completed_at = utc_now()
+            action.result = result.model_dump(mode="json")
+            db.commit()
+
+    def read_email(self, artifact_id, user_id=None):
+        with self.factory() as db:
+            return self.service.read_verified_email(
+                db,
+                user_id=user_id or self.context.user_id,
+                artifact_id=str(artifact_id),
+            )
+
+    def test_email_without_attachment(self):
+        context = self.create_email_action()
+        result = self.execute_email(context)
+
+        self.assertTrue(result.success)
+        self.assertFalse(result.data["sent"])
+        self.assertEqual(result.data["attachment_count"], 0)
+
+        self.finalize_email(context, result)
+        artifact = self.read_email(result.artifact_ids[0])
+
+        self.assertEqual(artifact.mime_type, "message/rfc822")
+        self.assertTrue(artifact.filename.endswith(".eml"))
+
+    def test_email_contains_verified_document(self):
+        from email import policy
+        from email.parser import BytesParser
+
+        document_id = self.store()
+        self.finalize(document_id)
+
+        context = self.create_email_action(document_id)
+        result = self.execute_email(context, document_id)
+
+        self.finalize_email(context, result)
+
+        artifact = self.read_email(result.artifact_ids[0])
+        message = BytesParser(policy=policy.default).parsebytes(
+            artifact.content
+        )
+
+        attachments = list(message.iter_attachments())
+
+        self.assertEqual(len(attachments), 1)
+        self.assertEqual(
+            attachments[0].get_payload(decode=True),
+            self.data,
+        )
+        self.assertFalse(result.data["sent"])
+
+    def test_email_rejects_tampered_document(self):
+        document_id = self.store()
+        self.finalize(document_id)
+
+        with self.factory() as db:
+            path = db.get(Artifact, document_id).storage_path
+
+        (self.root / path).write_bytes(b"x" * len(self.data))
+
+        context = self.create_email_action(document_id)
+
+        with self.assertRaises(KaryaError) as error:
+            self.execute_email(context, document_id)
+
+        self.assertEqual(
+            error.exception.code,
+            "ARTIFACT_VERIFICATION_FAILED",
+        )
+
+        with self.factory() as db:
+            self.assertIsNone(db.scalar(
+                select(Artifact).where(
+                    Artifact.action_id == context.action_id
+                )
+            ))
+
+    def test_email_rejects_undeclared_attachment(self):
+        document_id = self.store()
+        self.finalize(document_id)
+
+        context = self.create_email_action()
+
+        with self.assertRaises(KaryaError):
+            self.execute_email(context, document_id)
+
+    def test_email_rejects_unfinished_document(self):
+        document_id = self.store()
+        context = self.create_email_action(document_id)
+
+        with self.assertRaises(KaryaError):
+            self.execute_email(context, document_id)
+
+    def test_email_other_owner_cannot_execute(self):
+        context = self.create_email_action()
+
+        with self.assertRaises(KaryaError):
+            self.execute_email(
+                replace(context, user_id=self.other)
+            )
+
+    def test_email_unfinalized_artifact_not_readable(self):
+        context = self.create_email_action()
+        result = self.execute_email(context)
+
+        with self.assertRaises(KaryaError) as error:
+            self.read_email(result.artifact_ids[0])
+
+        self.assertEqual(error.exception.status_code, 404)
+
+    def test_email_other_owner_cannot_read(self):
+        context = self.create_email_action()
+        result = self.execute_email(context)
+
+        self.finalize_email(context, result)
+
+        with self.assertRaises(KaryaError) as error:
+            self.read_email(result.artifact_ids[0], self.other)
+
+        self.assertEqual(error.exception.status_code, 404)
+
+    def test_email_tampered_artifact_not_readable(self):
+        context = self.create_email_action()
+        result = self.execute_email(context)
+
+        self.finalize_email(context, result)
+
+        artifact_id = str(result.artifact_ids[0])
+
+        with self.factory() as db:
+            artifact = db.get(Artifact, artifact_id)
+            path = artifact.storage_path
+            size = artifact.file_size
+
+        (self.root / path).write_bytes(b"x" * size)
+
+        with self.assertRaises(KaryaError) as error:
+            self.read_email(artifact_id)
+
+        self.assertEqual(
+            error.exception.code,
+            "ARTIFACT_VERIFICATION_FAILED",
+        )
+
+    def test_email_duplicate_artifact_registration_rejected(self):
+        context = self.create_email_action()
+        self.execute_email(context)
+
+        with self.assertRaises(KaryaError) as error:
+            self.execute_email(context)
+
+        self.assertEqual(
+            error.exception.code,
+            "ARTIFACT_ALREADY_EXISTS",
+        )

@@ -1,4 +1,4 @@
-﻿from dataclasses import replace
+from dataclasses import replace
 from pathlib import Path
 
 from sqlalchemy import select
@@ -24,6 +24,7 @@ from ..services.docx_builder import docx_builder
 from ..services.workflow_executor import WorkflowExecutor
 
 from .dispatcher import ToolDispatcher
+from .email_tool import PrepareEmailTool
 from .registry import ToolRegistry, tool_registry
 
 
@@ -116,7 +117,10 @@ def build_document_executor(
 
     registry = ToolRegistry([
         replace(definition, implemented=True)
-        if definition.action_type == ActionType.GENERATE_DOCUMENT
+        if definition.action_type in {
+            ActionType.GENERATE_DOCUMENT,
+            ActionType.PREPARE_EMAIL,
+        }
         else definition
         for definition in tool_registry.list_tools()
     ])
@@ -127,10 +131,16 @@ def build_document_executor(
         content_service=content_service,
     )
 
+    email_tool = PrepareEmailTool(
+        session_factory=session_factory,
+        artifact_root=artifact_root,
+    )
+
     dispatcher = ToolDispatcher(
         registry=registry,
         handlers={
             ActionType.GENERATE_DOCUMENT: tool.execute,
+            ActionType.PREPARE_EMAIL: email_tool.execute,
         },
     )
 

@@ -52,6 +52,23 @@ class ToolDispatcher:
             normalized[definition.action_type] = handler
         self._handlers = MappingProxyType(normalized)
 
+    def check_local_dispatch(self, definition, parameters):
+        from .email_tool import PrepareEmailTool
+
+        handler = self._handlers.get(definition.action_type)
+
+        trusted = (
+            definition.action_type == ActionType.PREPARE_EMAIL
+            and type(getattr(handler, "__self__", None)) is PrepareEmailTool
+            and getattr(handler, "__func__", None) is PrepareEmailTool.execute
+        )
+
+        require_local_dispatch(
+            definition,
+            parameters,
+            verified_attachment_handler=trusted,
+        )
+
     def has_handler(self, action_type: ActionType | str) -> bool:
         return action_type in self._handlers
 
@@ -74,7 +91,7 @@ class ToolDispatcher:
             )
             definition = snapshot.definition
             require_approval(snapshot.action, definition, user_id, snapshot.digest)
-            require_local_dispatch(
+            self.check_local_dispatch(
                 definition, snapshot.parameters.model_dump(mode="json"),
             )
             self.registry.require_implemented(definition.action_type)

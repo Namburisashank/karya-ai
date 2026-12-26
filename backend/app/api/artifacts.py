@@ -1,4 +1,4 @@
-﻿from uuid import UUID
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
@@ -31,11 +31,21 @@ def download_artifact(
 
     try:
 
-        artifact = service.read_verified_document(
-            db,
-            user_id=user_id,
-            artifact_id=str(artifact_id),
-        )
+        try:
+            artifact = service.read_verified_document(
+                db,
+                user_id=user_id,
+                artifact_id=str(artifact_id),
+            )
+        except KaryaError as error:
+            if error.code != "ARTIFACT_NOT_FOUND":
+                raise
+
+            artifact = service.read_verified_email(
+                db,
+                user_id=user_id,
+                artifact_id=str(artifact_id),
+            )
 
     except KaryaError as error:
 
