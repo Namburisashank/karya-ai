@@ -24,7 +24,7 @@ def extract_example(language=Language.ENGLISH):
 
 
 def test_prompt_version():
-    assert PLANNER_PROMPT_VERSION == "1.2.0"
+    assert PLANNER_PROMPT_VERSION == "1.3.0"
 
 
 def test_example_validates():

@@ -15,7 +15,7 @@ def english_prompt():
 
 
 def test_prompt_version():
-    assert PLANNER_PROMPT_VERSION == "1.2.0"
+    assert PLANNER_PROMPT_VERSION == "1.3.0"
 
 
 def test_prompt_contains_product_identity():

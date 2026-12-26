@@ -1,4 +1,4 @@
-"""Owned workflow APIs. No public tool execution or result-submission API."""
+﻿"""Owned workflow APIs. No public tool execution or result-submission API."""
 from collections.abc import Callable
 from uuid import UUID
 
@@ -62,8 +62,13 @@ def get_session_factory() -> Callable[[], Session]:
     return SessionLocal
 
 
-def get_executor() -> WorkflowExecutor:
-    return WorkflowExecutor(artifact_root=get_settings().ARTIFACT_DIR)
+def get_executor(session_factory = Depends(get_session_factory)) -> WorkflowExecutor:
+    from ..tools.document_tool import build_document_executor
+
+    return build_document_executor(
+        session_factory=session_factory,
+        artifact_root=get_settings().ARTIFACT_DIR,
+    )
 
 
 @router.post("", response_model=WorkflowResponse, status_code=201)
@@ -182,3 +187,4 @@ def run_next(
     executor: WorkflowExecutor = Depends(get_executor),
 ):
     return executor.run_next(session_factory, user_id=user_id, workflow_id=str(workflow_id))
+
