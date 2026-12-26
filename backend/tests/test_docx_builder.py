@@ -110,8 +110,16 @@ class DOCXBuilderTests(TestCase):
                 dispatcher.has_handler("create_gmail_draft")
             )
 
-            self.assertFalse(
+            self.assertTrue(
                 dispatcher.has_handler("create_calendar_event")
+            )
+
+            self.assertTrue(
+                dispatcher.has_handler("check_calendar_availability")
+            )
+
+            self.assertFalse(
+                dispatcher.has_handler("generate_calendar_file")
             )
 
             self.assertFalse(

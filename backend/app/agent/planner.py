@@ -27,6 +27,7 @@ from .prompts import (
 )
 
 from .recipient_guard import guard_email_recipients
+from .calendar_guard import guard_calendar_timestamps
 
 from .context import (
     build_temporal_context,
@@ -152,6 +153,10 @@ class AgentPlanner:
             )
 
         execution_plan = guard_email_recipients(execution_plan, request)
+
+        execution_plan = guard_calendar_timestamps(
+            execution_plan, request
+        )
 
         requires_clarification = bool(
             execution_plan.missing_information

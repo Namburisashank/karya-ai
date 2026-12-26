@@ -66,9 +66,23 @@ def load_snapshot(
             or action.result is not None
             or action.external_reference_id is not None
             or action.rejected_at is not None
-            or action.approved_at is None
-            or action.approved_by_user_id != user_id
-            or not definition.requires_approval
+            or action.error_message is not None
+            or (
+                definition.requires_approval
+                and (
+                    action.approved_at is None
+                    or action.approved_by_user_id != user_id
+                    or action.approval_payload_hash is None
+                )
+            )
+            or (
+                not definition.requires_approval
+                and (
+                    action.approved_at is not None
+                    or action.approved_by_user_id is not None
+                    or action.approval_payload_hash is not None
+                )
+            )
         ):
             raise KaryaError(
                 "Invalid execution claim.",

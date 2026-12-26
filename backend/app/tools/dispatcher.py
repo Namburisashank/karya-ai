@@ -52,7 +52,7 @@ class ToolDispatcher:
             if not definition.implemented:
                 raise ValueError("Cannot register handler for an unimplemented tool.")
             # Fail at registration too, not solely at dispatch time.
-            if not self._trusted_gmail_handler(definition, handler):
+            if not self._trusted_connected_handler(definition, handler):
                 require_local_dispatch(definition, {})
             normalized[definition.action_type] = handler
         self._handlers = MappingProxyType(normalized)
@@ -76,12 +76,56 @@ class ToolDispatcher:
             and getattr(handler, "__func__", None) is expected
         )
 
+    @staticmethod
+    def _trusted_calendar_handler(definition, handler):
+        from .calendar_tool import CalendarTool
+
+        policies = {
+            ActionType.CHECK_CALENDAR_AVAILABILITY: (
+                CalendarTool.check_availability,
+                False,
+                False,
+                "low",
+            ),
+            ActionType.CREATE_CALENDAR_EVENT: (
+                CalendarTool.create_event,
+                True,
+                True,
+                "medium",
+            ),
+        }
+
+        policy = policies.get(definition.action_type)
+
+        if policy is None:
+            return False
+
+        expected, approval, side_effect, risk = policy
+
+        return (
+            definition.implemented
+            and definition.requires_connection
+            and definition.connection_provider.value == "google"
+            and definition.requires_approval is approval
+            and definition.external_side_effect is side_effect
+            and definition.risk_level.value == risk
+            and not definition.produces_artifact
+            and type(getattr(handler, "__self__", None)) is CalendarTool
+            and getattr(handler, "__func__", None) is expected
+        )
+
+    def _trusted_connected_handler(self, definition, handler):
+        return (
+            self._trusted_gmail_handler(definition, handler)
+            or self._trusted_calendar_handler(definition, handler)
+        )
+
     def check_local_dispatch(self, definition, parameters):
         from .email_tool import PrepareEmailTool
 
         handler = self._handlers.get(definition.action_type)
 
-        if self._trusted_gmail_handler(definition, handler):
+        if self._trusted_connected_handler(definition, handler):
             return
 
         trusted = (
@@ -186,13 +230,17 @@ class ToolDispatcher:
             raw = result.model_dump(mode="python")
             json.dumps(raw["data"], allow_nan=False)
             validated = ToolExecutionResult.model_validate(raw)
-            connected = self._trusted_gmail_handler(
+            connected = self._trusted_connected_handler(
                 definition, handler,
             )
 
-            if connected and validated.success:
+            if (
+                connected
+                and definition.external_side_effect
+                and validated.success
+            ):
                 if not validated.external_reference_id:
-                    raise ValueError("Missing Gmail reference.")
+                    raise ValueError("Missing external reference.")
 
             elif validated.external_reference_id is not None:
                 raise ValueError("Unexpected external reference.")

@@ -431,3 +431,12 @@ def build_planner_system_prompt(
         + "Devanagari script. Preserve technical identifiers. "
         + "Never invent or reuse recipient addresses."
     )
+
+
+_original_build_planner_system_prompt = build_planner_system_prompt
+
+def build_planner_system_prompt(language):
+    return (
+        _original_build_planner_system_prompt(language)
+        + '\n\nCALENDAR TEMPORAL VALIDATION RULES:\n\n- Preserve the exact date and time requested by the user.\n- For Asia/Kolkata, use the UTC offset +05:30.\n- Never use +05:00 for Indian Standard Time.\n- Both timestamps must include the correct timezone offset.\n- End time must be strictly later than start time.\n- For a same-day event, start_time and end_time must have\n  the same calendar date.\n- When checking availability before creating an event,\n  reuse the exact same start_time, end_time and timezone\n  in both actions.\n- If the user says "only if free", the event creation\n  action must directly depend on the availability action.\n- Do not add attendees unless explicitly supported.\n- Before returning JSON, verify every calendar timestamp\n  against the original user request.\n- Never invent or silently change dates or times.\n\n'
+    )
