@@ -25,6 +25,7 @@ from ..services.workflow_executor import WorkflowExecutor
 
 from .dispatcher import ToolDispatcher
 from .email_tool import PrepareEmailTool
+from .gmail_tool import GmailTool
 from .registry import ToolRegistry, tool_registry
 
 
@@ -120,6 +121,8 @@ def build_document_executor(
         if definition.action_type in {
             ActionType.GENERATE_DOCUMENT,
             ActionType.PREPARE_EMAIL,
+            ActionType.CREATE_GMAIL_DRAFT,
+            ActionType.SEND_EMAIL,
         }
         else definition
         for definition in tool_registry.list_tools()
@@ -136,11 +139,18 @@ def build_document_executor(
         artifact_root=artifact_root,
     )
 
+    gmail_tool = GmailTool(
+        session_factory=session_factory,
+        artifact_root=artifact_root,
+    )
+
     dispatcher = ToolDispatcher(
         registry=registry,
         handlers={
             ActionType.GENERATE_DOCUMENT: tool.execute,
             ActionType.PREPARE_EMAIL: email_tool.execute,
+            ActionType.CREATE_GMAIL_DRAFT: gmail_tool.create_draft,
+            ActionType.SEND_EMAIL: gmail_tool.send_email,
         },
     )
 

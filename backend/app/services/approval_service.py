@@ -49,6 +49,8 @@ class ApprovalService:
             parameters=snapshot.parameters.model_dump(mode="json"),
             payload_hash=snapshot.digest,
             attachment_details=list(snapshot.attachment_details),
+            connection_id=snapshot.connection_id,
+            connection_email=snapshot.connection_email,
         )
         compare_and_set_action(
             db, snapshot, status=ActionStatus.AWAITING_APPROVAL.value,

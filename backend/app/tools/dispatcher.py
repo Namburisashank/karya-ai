@@ -29,6 +29,10 @@ class ToolContext:
     workflow_id: str
     action_id: str
     idempotency_key: str
+    connection_id: str | None = None
+    connection_email: str | None = None
+    approval_digest: str | None = None
+    attachment_manifest: tuple = ()
 
 
 Handler = Callable[[ToolContext, BaseModel], ToolExecutionResult]
@@ -48,14 +52,37 @@ class ToolDispatcher:
             if not definition.implemented:
                 raise ValueError("Cannot register handler for an unimplemented tool.")
             # Fail at registration too, not solely at dispatch time.
-            require_local_dispatch(definition, {})
+            if not self._trusted_gmail_handler(definition, handler):
+                require_local_dispatch(definition, {})
             normalized[definition.action_type] = handler
         self._handlers = MappingProxyType(normalized)
+
+    @staticmethod
+    def _trusted_gmail_handler(definition, handler):
+        from .gmail_tool import GmailTool
+
+        expected = {
+            ActionType.CREATE_GMAIL_DRAFT: GmailTool.create_draft,
+            ActionType.SEND_EMAIL: GmailTool.send_email,
+        }.get(definition.action_type)
+
+        return (
+            expected is not None
+            and definition.implemented
+            and definition.requires_approval
+            and definition.requires_connection
+            and definition.external_side_effect
+            and type(getattr(handler, "__self__", None)) is GmailTool
+            and getattr(handler, "__func__", None) is expected
+        )
 
     def check_local_dispatch(self, definition, parameters):
         from .email_tool import PrepareEmailTool
 
         handler = self._handlers.get(definition.action_type)
+
+        if self._trusted_gmail_handler(definition, handler):
+            return
 
         trusted = (
             definition.action_type == ActionType.PREPARE_EMAIL
@@ -100,6 +127,12 @@ class ToolDispatcher:
                 raise KaryaError("No handler registered.", "TOOL_HANDLER_NOT_REGISTERED", 501)
             context = ToolContext(
                 user_id, workflow_id, action_id, snapshot.action.idempotency_key,
+                connection_id=snapshot.connection_id,
+                connection_email=snapshot.connection_email,
+                approval_digest=snapshot.digest,
+                attachment_manifest=tuple(
+                    dict(item) for item in snapshot.attachment_details
+                ),
             )
             parameters = snapshot.parameters.model_copy(deep=True)
             # A single workflow may have only one running action. Reserve
@@ -153,8 +186,16 @@ class ToolDispatcher:
             raw = result.model_dump(mode="python")
             json.dumps(raw["data"], allow_nan=False)
             validated = ToolExecutionResult.model_validate(raw)
-            if validated.external_reference_id is not None:
-                raise ValueError("Local handler returned an external reference.")
+            connected = self._trusted_gmail_handler(
+                definition, handler,
+            )
+
+            if connected and validated.success:
+                if not validated.external_reference_id:
+                    raise ValueError("Missing Gmail reference.")
+
+            elif validated.external_reference_id is not None:
+                raise ValueError("Unexpected external reference.")
             if len(set(validated.artifact_ids)) != len(validated.artifact_ids):
                 raise ValueError("Duplicate returned artifact IDs.")
             if not definition.produces_artifact and validated.artifact_ids:

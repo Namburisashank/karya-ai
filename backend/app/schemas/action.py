@@ -67,6 +67,10 @@ class ActionResponse(ResponseSchema):
 
 class ActionApprovalPreview(ResponseSchema):
 
+    connection_id: UUID | None = None
+
+    connection_email: str | None = None
+
     action_id: UUID
 
     action_type: ActionType

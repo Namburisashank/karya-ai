@@ -16,6 +16,7 @@ from sqlalchemy.pool import StaticPool
 from backend.app.api.router import api_router
 from backend.app.api.workflows import get_db, get_executor, get_session_factory, get_workflow_service
 from backend.app.db.base import Base
+from backend.tests.google_test_helpers import seed_google_connection
 from backend.app.models import Action, User, Workflow
 from backend.app.schemas.planner import ExecutionPlan
 from backend.app.services.workflow_executor import WorkflowExecutor
@@ -62,6 +63,7 @@ class WorkflowAPITests(TestCase):
             db.add_all([owner, other])
             db.flush()
             self.owner_id, self.other_id = owner.id, other.id
+            seed_google_connection(db, self.owner_id)
             db.commit()
 
         self.token = "a" * 64

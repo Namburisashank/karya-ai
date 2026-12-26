@@ -14,6 +14,7 @@ from ..models import Action, Artifact, User, Workflow
 from ..models.common import utc_now
 from ..tools.base import ToolDefinition
 from ..tools.registry import ToolRegistry
+from .google_connection import google_connection_service
 
 
 @dataclass(frozen=True)
@@ -24,11 +25,14 @@ class ActionSnapshot:
     parameters: BaseModel
     attachment_details: tuple[dict[str, Any], ...]
     digest: str
+    connection_id: str | None = None
+    connection_email: str | None = None
 
 
 def load_snapshot(
     db: Session, *, user_id: str, workflow_id: str, action_id: str,
     registry: ToolRegistry,
+    verify_claimed: bool = False,
 ) -> ActionSnapshot:
     """Only internal, authenticated callers supply user_id. No client parameters."""
     workflow = db.scalar(
@@ -52,7 +56,27 @@ def load_snapshot(
         raise KaryaError("Action not found.", "ACTION_NOT_FOUND", 404)
     definition = registry.get(action.action_type)
     check_policy(action, definition)
-    require_unattempted(action)
+    if verify_claimed:
+        if (
+            workflow.status != "running"
+            or action.status != "running"
+            or action.attempt_count != 1
+            or action.started_at is None
+            or action.completed_at is not None
+            or action.result is not None
+            or action.external_reference_id is not None
+            or action.rejected_at is not None
+            or action.approved_at is None
+            or action.approved_by_user_id != user_id
+            or not definition.requires_approval
+        ):
+            raise KaryaError(
+                "Invalid execution claim.",
+                "ACTION_CONFLICT",
+                409,
+            )
+    else:
+        require_unattempted(action)
 
     artifacts = list(db.scalars(
         select(Artifact).join(Action, Artifact.action_id == Action.id)
@@ -79,6 +103,25 @@ def load_snapshot(
     )
     if {item["id"] for item in manifest} != attachment_ids:
         raise KaryaError("Attachment unavailable.", "INVALID_ATTACHMENT_REFERENCE", 422)
+    connection = None
+
+    if definition.requires_connection:
+        connection = google_connection_service.get_connected_account(
+            db, user_id=user_id,
+        )
+
+    connection_binding = (
+        {
+            "id": connection.id,
+            "provider": connection.provider,
+            "account_id": connection.provider_account_id,
+            "account_email": connection.account_email,
+            "scopes": sorted(connection.scopes),
+        }
+        if connection is not None
+        else None
+    )
+
     digest = payload_hash({
         "version": "karya-approval-v1",
         "user_id": user_id, "workflow_id": workflow.id, "action_id": action.id,
@@ -96,8 +139,17 @@ def load_snapshot(
         "external_side_effect": definition.external_side_effect,
         "parameters": payload,
         "attachments": list(manifest),
+        **(
+            {"connection_binding": connection_binding}
+            if connection_binding is not None
+            else {}
+        ),
     })
-    return ActionSnapshot(workflow, action, definition, parameters, manifest, digest)
+    return ActionSnapshot(
+        workflow, action, definition, parameters, manifest, digest,
+        connection_id=connection.id if connection is not None else None,
+        connection_email=connection.account_email if connection is not None else None,
+    )
 
 
 def compare_and_set_action(db: Session, snapshot: ActionSnapshot, **values) -> None:

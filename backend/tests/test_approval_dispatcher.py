@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from backend.app.core.enums import ActionType
 from backend.app.core.exceptions import KaryaError
 from backend.app.db.base import Base
+from backend.tests.google_test_helpers import seed_google_connection
 from backend.app.models import Action, ExecutionLog, User, Workflow
 from backend.app.schemas.action import ActionApprovalRequest
 from backend.app.schemas.execution import ToolExecutionResult
@@ -34,6 +35,9 @@ class ApprovalDispatcherTests(TestCase):
         self.db.add_all([owner, other])
         self.db.flush()
         self.owner_id, self.other_id = owner.id, other.id
+        self.google_connection = seed_google_connection(
+            self.db, self.owner_id,
+        )
         workflow = Workflow(
             user_id=owner.id, title="Preparation", original_request="Prepare notes.",
             language="en-IN", status="ready",
@@ -87,6 +91,110 @@ class ApprovalDispatcherTests(TestCase):
         return ToolRegistry([
             replace(tool_registry.get("generate_document"), implemented=True, requires_approval=approval)
         ])
+
+
+    def test_preview_contains_google_account(self):
+        action = self.add_action()
+        preview = self.preview(action)
+
+        self.assertEqual(
+            str(preview.connection_id),
+            self.google_connection.id,
+        )
+        self.assertEqual(
+            preview.connection_email,
+            self.google_connection.account_email,
+        )
+
+    def test_disconnected_google_blocks_preview(self):
+        self.google_connection.status = "disconnected"
+        self.db.flush()
+
+        action = self.add_action()
+
+        with self.assertRaises(KaryaError) as error:
+            self.preview(action)
+
+        self.assertEqual(
+            error.exception.code,
+            "GOOGLE_CONNECTION_REQUIRED",
+        )
+
+    def test_google_account_switch_invalidates_preview(self):
+        action = self.add_action()
+        preview = self.preview(action)
+
+        self.google_connection.status = "disconnected"
+
+        seed_google_connection(
+            self.db,
+            self.owner_id,
+            subject="different-google-account",
+            email="different@example.invalid",
+        )
+
+        with self.assertRaises(KaryaError) as error:
+            self.decide(action, preview.payload_hash)
+
+        self.assertEqual(
+            error.exception.code,
+            "APPROVAL_PAYLOAD_MISMATCH",
+        )
+
+    def test_token_rotation_preserves_approval(self):
+        action = self.add_action()
+        preview = self.preview(action)
+
+        from cryptography.fernet import Fernet
+        from backend.app.services.token_encryption import TokenEncryption
+
+        encryption = TokenEncryption(
+            Fernet.generate_key().decode("ascii")
+        )
+
+        self.google_connection.encrypted_access_token = (
+            encryption.encrypt("rotated-synthetic-access")
+        )
+        self.google_connection.encrypted_refresh_token = (
+            encryption.encrypt("rotated-synthetic-refresh")
+        )
+        self.db.flush()
+
+        result = self.decide(action, preview.payload_hash)
+
+        self.assertEqual(result.status.value, "approved")
+
+    def test_google_email_change_invalidates_preview(self):
+        action = self.add_action()
+        preview = self.preview(action)
+
+        self.google_connection.account_email = (
+            "changed@example.invalid"
+        )
+        self.db.flush()
+
+        with self.assertRaises(KaryaError) as error:
+            self.decide(action, preview.payload_hash)
+
+        self.assertEqual(
+            error.exception.code,
+            "APPROVAL_PAYLOAD_MISMATCH",
+        )
+
+    def test_disconnection_after_preview_blocks_approval(self):
+        action = self.add_action()
+        preview = self.preview(action)
+
+        self.google_connection.status = "disconnected"
+        self.db.flush()
+
+        with self.assertRaises(KaryaError) as error:
+            self.decide(action, preview.payload_hash)
+
+        self.assertEqual(
+            error.exception.code,
+            "GOOGLE_CONNECTION_REQUIRED",
+        )
 
     def test_preview_records_hash_and_state(self):
         action = self.add_action()

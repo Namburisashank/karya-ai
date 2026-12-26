@@ -22,6 +22,7 @@ from backend.app.api.workflows import (
 )
 from backend.app.core.enums import ActionType
 from backend.app.db.base import Base
+from backend.tests.google_test_helpers import seed_google_connection
 from backend.app.main import create_app
 from backend.app.models import Action, Artifact, ExecutionLog, User
 from backend.app.schemas.execution import ToolExecutionResult
@@ -92,6 +93,7 @@ class WorkflowEndToEndTests(TestCase):
             db.add_all([owner, other])
             db.flush()
             self.owner_id, self.other_id = owner.id, other.id
+            seed_google_connection(db, self.owner_id)
             db.commit()
 
         self.token = "a" * 64

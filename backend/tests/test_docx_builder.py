@@ -87,7 +87,7 @@ class DOCXBuilderTests(TestCase):
 
         self.assertIn("    return 1", text)
 
-    def test_document_only_registered(self):
+    def test_supported_handlers_registered(self):
 
         with TemporaryDirectory() as directory:
 
@@ -102,8 +102,12 @@ class DOCXBuilderTests(TestCase):
                 dispatcher.has_handler("generate_document")
             )
 
-            self.assertFalse(
+            self.assertTrue(
                 dispatcher.has_handler("send_email")
+            )
+
+            self.assertTrue(
+                dispatcher.has_handler("create_gmail_draft")
             )
 
             self.assertFalse(

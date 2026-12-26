@@ -49,6 +49,13 @@ class Settings(BaseSettings):
     ]
 
     # Environment configuration
+    # Google OAuth configuration
+    GOOGLE_CLIENT_ID: str = ""
+    GOOGLE_CLIENT_SECRET: SecretStr = SecretStr("")
+    GOOGLE_REDIRECT_URI: str = "http://localhost:8000/api/v1/connections/google/callback"
+    GOOGLE_TOKEN_ENCRYPTION_KEY: SecretStr = SecretStr("")
+    GOOGLE_OAUTH_STATE_TTL_SECONDS: int = Field(default=600, ge=60, le=900)
+
     model_config = SettingsConfigDict(
         env_file=PROJECT_ROOT / ".env",
         env_file_encoding="utf-8",

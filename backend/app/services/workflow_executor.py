@@ -130,6 +130,10 @@ class WorkflowExecutor:
             ).values(
                 status=state.value, result=result.model_dump(mode="json"),
                 completed_at=now, updated_at=now,
+                external_reference_id=(
+                    result.external_reference_id
+                    if result.success else None
+                ),
                 error_message=None if result.success else result.message,
             ).execution_options(synchronize_session=False))
             if changed.rowcount != 1:
