@@ -44,7 +44,7 @@ class DocumentContentSchemaTests(TestCase):
 
     def test_code_indentation_and_whitespace_preserved(self):
         data = payload()
-        code = "    result = 1\n    print(result)\n"
+        code = "def example():\n    result = 1\n    print(result)\n"
         data["sections"][0]["code_examples"][0]["code"] = code
         self.assertEqual(DocumentContent.model_validate(data).sections[0].code_examples[0].code, code)
 

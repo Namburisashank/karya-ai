@@ -220,7 +220,7 @@ def test_planner_model_configuration(
 
     assert llm_request.temperature == 0.1
 
-    assert llm_request.max_tokens == 4096
+    assert llm_request.max_tokens == 8192
 
     assert llm_request.reasoning_effort == "low"
 

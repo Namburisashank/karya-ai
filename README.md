@@ -1,439 +1,259 @@
-
-# Karya AI
+﻿# Karya AI
 
 ### Your words. Real actions.
 
-A multilingual, action-oriented AI agent that helps people
-overcome procrastination by transforming everyday intentions
-into executable workflows.
+A multilingual AI agent that transforms everyday intentions into executable workflows and meaningful real-world actions.
 
-![Status](https://img.shields.io/badge/Status-In%20Development-orange)
+![Status](https://img.shields.io/badge/Status-Hackathon%20MVP-blue)
 ![Python](https://img.shields.io/badge/Python-3.11-blue)
 ![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688)
-![Sarvam](https://img.shields.io/badge/AI-Sarvam%20105B-purple)
-![Tests](https://img.shields.io/badge/Tests-230%20Passed-brightgreen)
-![Languages](https://img.shields.io/badge/Languages-English%20%7C%20Telugu%20%7C%20Hindi-blue)
+![Next.js](https://img.shields.io/badge/Frontend-Next.js-black)
+![Sarvam](https://img.shields.io/badge/AI-Sarvam-purple)
+![Tests](https://img.shields.io/badge/Tests-754%20Passed-brightgreen)
 
 ## Hackathon
 
 - Event: Sarvam Year-End Hackathon 2026
 - Track: Resolution - Stop Procrastinating
-- Project: Karya AI
 - Developer: Namburi Venkata Sai Maruthi Sashank
+- Version: 0.1.0
+- Status: Functional local MVP
 
-## The Problem
+## Problem
 
-People often know what they need to do but struggle to
-take the first step.
+People often know what they need to do but struggle to take the first step. Traditional productivity applications provide reminders and suggestions, but users still need to perform the actual work.
 
-Traditional productivity applications organize tasks,
-send reminders and provide suggestions, but users
-still need to perform the work themselves.
+## Solution
 
-Karya AI aims to bridge the gap between intention
-and action.
+Karya AI bridges the gap between intention and action through multilingual AI planning, safe workflow execution and verified results.
 
-## Our Solution
+## Features
 
-Karya AI is designed to understand everyday requests,
-create structured execution plans and perform supported
-tasks with appropriate safety controls and user approvals.
+- English, Telugu and Hindi support.
+- Text and voice-based requests.
+- Sarvam 105B structured agent planning.
+- FirstMove Engine for safe initial actions.
+- Dependency-aware workflow execution.
+- Downloadable Word document generation.
+- Python code syntax validation.
+- Local email preparation.
+- Gmail draft creation and approved email sending.
+- Google Calendar availability checks.
+- Approved calendar event creation.
+- Google OAuth integration.
+- Multilingual speech-to-text and text-to-speech.
+- Localized spoken execution results.
+- Workflow history and verified artifacts.
 
-Instead of simply telling users what to do, Karya AI
-aims to help them get started and complete meaningful work.
+## Sarvam AI Integration
 
-## Key Features
-
-| Feature | Status |
+| Product | Purpose |
 | --- | --- |
-| Sarvam 105B integration | Implemented |
-| Structured AI planning | Implemented |
-| Native JSON schema generation | Implemented |
-| Action dependency validation | Implemented |
-| Multilingual Agent Planner | Implemented |
-| English live planning | Verified |
-| Telugu live planning | Verified |
-| Hindi live planning | Verified |
-| Clarification context | Implemented |
-| Timezone-aware planning | Implemented |
-| Email recipient safety guard | Implemented |
-| Partial planning with missing information | Implemented |
-| Database and workflow models | Implemented |
-| Database migrations | Implemented |
-| Automated backend tests | 230 passed |
-| Tool Registry | Planned |
-| FirstMove Engine | Planned |
-| Workflow execution | Planned |
-| DOCX document generation | Planned |
-| Gmail integration | Planned |
-| Google Calendar integration | Planned |
-| Multilingual speech-to-text | Planned |
-| Multilingual text-to-speech | Planned |
-| Responsive web interface | Planned |
-
-## Agent Intelligence
-
-Karya AI uses Sarvam 105B to transform natural language
-requests into structured execution plans.
-
-The planning pipeline includes:
-
-- Natural language intent understanding
-- Native JSON schema-constrained generation
-- Pydantic response validation
-- Supported action validation
-- Action dependency validation
-- Timezone-aware context
-- Clarification handling
-- Multilingual planning
-- Email recipient safety validation
-
-The AI proposes actions rather than directly executing them.
-
-Execution authorization and tool-level validation will
-be controlled by the backend.
+| Sarvam 105B | Planning and document generation |
+| Saaras | Multilingual speech-to-text |
+| Bulbul | Multilingual text-to-speech |
+| Sarvam Python SDK | Provider integration |
 
 ## FirstMove Engine
 
-The planned FirstMove Engine is a core feature of Karya AI.
+The FirstMove Engine identifies the earliest eligible, safe and meaningful action in a workflow.
 
-It is designed to identify and execute the earliest safe,
-meaningful action in a workflow, helping users overcome
-the initial barrier of procrastination.
+For example, Karya AI can generate interview notes even when the recipient information required for a later email action is missing.
 
-The current planner already supports independent actions
-when other parts of a request require clarification.
+External write actions require explicit user approval.
 
-For example, if a user asks to prepare interview notes
-and email them to a friend without providing an email
-address, the planner can propose document generation
-while requesting the missing recipient information.
+## Workflow
 
-Actual execution of these actions is under development.
-
-## Example Use Case
-
-A user asks:
-
-"Prepare Python interview notes, schedule a practice
-session tomorrow, and email the notes to my friend."
-
-The intended workflow is:
-
-1. Understand the user's intention.
+1. Receive a text or voice request.
 2. Generate a structured execution plan.
-3. Identify missing essential information.
-4. Create an interview preparation document.
-5. Check calendar availability.
-6. Request approval before creating a calendar event.
-7. Prepare an email.
-8. Request approval before sending the email.
-9. Present verified results and downloadable artifacts.
+3. Validate parameters and dependencies.
+4. Identify the first safe action.
+5. Execute supported tools.
+6. Request approval for external write operations.
+7. Verify execution results.
+8. Present downloadable artifacts and spoken summaries.
 
-This is the target product experience. Tool execution
-and external integrations are currently under development.
+## Example
 
-## Supported Languages
+Prepare Python interview notes and schedule a one-hour practice session tomorrow at 3 PM.
 
-- English (en-IN)
-- Telugu (te-IN)
-- Hindi (hi-IN)
-
-Live multilingual planning has been successfully verified
-using Sarvam 105B.
-
-User-facing plan content supports the requested language
-while preserving important technical terms and identifiers.
-
-Voice integration is an upcoming milestone.
-
-## Live Verification Results
-
-Planner prompt version: 1.2.0
-
-Model: sarvam-105b
-
-| Language | Validation checks | Observed latency | Result |
-| --- | --- | --- | --- |
-| English | 10/10 | 3592 ms | Passed |
-| Telugu | 8/8 | 793 ms | Passed |
-| Hindi | 8/8 | 965 ms | Passed |
-
-The English scenario verified document and email planning,
-dependency preservation and respect for the instruction
-not to send an email.
-
-The Telugu scenario verified native-language planning
-and document-generation intent.
-
-The Hindi scenario verified native-language planning,
-missing recipient clarification and preservation of
-independent document-generation actions.
-
-No generated actions were executed during these tests.
-
-These results represent specific verification scenarios,
-not comprehensive multilingual performance benchmarks.
+Karya AI can generate a Word document, check calendar availability, request approval and create the calendar event.
 
 ## Technology Stack
 
-### Backend
-
-- Python 3.11
-- FastAPI
-- Pydantic
-- SQLAlchemy
-- Alembic
-- SQLite
-- Pytest
-
-### Artificial Intelligence
-
-- Sarvam 105B - structured multilingual planning
-- Sarvam Python SDK
-- Native JSON schema response generation
-- Saaras - planned speech-to-text
-- Bulbul - planned text-to-speech
-
-### Planned Frontend
-
-- Next.js
-- TypeScript
-- Tailwind CSS
-- shadcn/ui
-
-### Planned Integrations
-
-- Gmail API
-- Google Calendar API
-- Google OAuth
-- Python DOCX
+| Layer | Technology |
+| --- | --- |
+| Frontend | Next.js 16.5.3, React 19, TypeScript |
+| Styling | Tailwind CSS, shadcn/ui |
+| Backend | Python 3.11, FastAPI |
+| Database | SQLite, SQLAlchemy, Alembic |
+| AI | Sarvam 105B, Saaras, Bulbul |
+| Documents | python-docx |
+| Integrations | Google OAuth, Gmail API, Calendar API |
+| Testing | Pytest, TypeScript, ESLint |
 
 ## Project Structure
 
-    karya-ai/
-    |-- backend/
-    |   |-- alembic/
-    |   |-- app/
-    |   |   |-- agent/
-    |   |   |-- api/
-    |   |   |-- core/
-    |   |   |-- db/
-    |   |   |-- models/
-    |   |   |-- schemas/
-    |   |   |-- services/
-    |   |   |-- tools/
-    |   |   `-- main.py
-    |   |-- scripts/
-    |   `-- tests/
-    |-- .env.example
-    |-- .gitignore
-    |-- alembic.ini
-    |-- pytest.ini
-    |-- requirements.txt
-    `-- README.md
+    backend/
+        app/
+            agent/
+            api/
+            core/
+            db/
+            models/
+            schemas/
+            services/
+            tools/
+        alembic/
+        scripts/
+        tests/
+    frontend/
+        src/
+            app/
+            components/
+            lib/
+    docs/
+    requirements.txt
+    .env.example
+    README.md
 
-## Getting Started
+## Local Setup
 
-### Prerequisites
+Prerequisites: Python 3.11, Node.js 22.18 or newer compatible LTS, npm, Git and a Sarvam API key.
 
-- Python 3.11
-- Git
-- Sarvam API key
-
-### 1. Clone the repository
+Clone the repository:
 
     git clone https://github.com/Namburisashank/karya-ai.git
     cd karya-ai
 
-### 2. Create a virtual environment
+Create a virtual environment for a fresh installation:
 
     python -m venv venv
-
-Activate on Windows PowerShell:
-
     .\venv\Scripts\Activate.ps1
-
-Activate on Linux or macOS:
-
-    source venv/bin/activate
-
-### 3. Install dependencies
-
     python -m pip install -r requirements.txt
 
-### 4. Configure environment variables
+Copy .env.example to .env for a fresh installation and configure SARVAM_API_KEY.
 
-Copy .env.example to .env.
+Never overwrite an existing configured environment file.
 
-Windows PowerShell:
-
-    Copy-Item .env.example .env
-
-Linux or macOS:
-
-    cp .env.example .env
-
-Add your own Sarvam API key:
-
-    SARVAM_API_KEY=your_sarvam_api_key
-
-Never commit your actual API key.
-
-### 5. Initialize the database
+Initialize the database:
 
     python -m alembic upgrade head
 
-### 6. Start the backend
+Start the backend in PowerShell:
 
-    python -m uvicorn backend.app.main:app --reload
+    $env:KARYA_DEV_USER_ID = (python -m backend.scripts.init_dev_user).Trim()
+    $env:KARYA_DEV_API_TOKEN = (python -c "import secrets; print(secrets.token_hex(32))").Trim()
+    Set-Content "$env:TEMP\karya-dev-token.txt" $env:KARYA_DEV_API_TOKEN -NoNewline
+    python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --no-access-log
 
-### 7. Access the API
+Start the frontend in a separate PowerShell terminal:
 
-- API: http://127.0.0.1:8000
+    cd frontend
+    npm ci
+    $env:KARYA_DEV_API_TOKEN = (Get-Content "$env:TEMP\karya-dev-token.txt" -Raw).Trim()
+    Remove-Item "$env:TEMP\karya-dev-token.txt"
+    $env:KARYA_LOCAL_PROXY_ENABLED = "true"
+    $env:KARYA_BACKEND_URL = "http://127.0.0.1:8000/api/v1"
+    npm run dev -- --hostname 127.0.0.1
+
+## Local URLs
+
+- Workspace: http://localhost:3000
+- Backend: http://127.0.0.1:8000
 - Swagger: http://127.0.0.1:8000/docs
-- ReDoc: http://127.0.0.1:8000/redoc
 - Health: http://127.0.0.1:8000/api/v1/health
+
+## Google Integration
+
+Optional Google integrations require a Google Cloud project with Gmail and Calendar APIs enabled, an OAuth web client and an authorized test account.
+
+Configure the JavaScript origin:
+
+    http://localhost:3000
+
+Configure the redirect URI:
+
+    http://localhost:8000/api/v1/connections/google/callback
+
+Configure GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI and GOOGLE_TOKEN_ENCRYPTION_KEY in the backend environment.
+
+Generate the encryption key using Fernet:
+
+    python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+
+Connect the Google account through the Karya AI workspace.
 
 ## Testing
 
-Run the automated test suite:
+Backend:
 
-    python -m pytest -q
+    python -m pytest backend/tests -q
+    python -m pip check
 
-Latest verified result:
+Frontend:
 
-    230 passed in 6.32s
+    cd frontend
+    npx tsc --noEmit
+    npx eslint src
+    npm audit
+    npm run build
 
-Automated tests cover:
+## Verified Results
 
-- Application schemas
-- Database models and constraints
-- Sarvam client configuration
-- Provider error handling
-- LLM response validation
-- Structured JSON parsing
-- Native JSON schema configuration
-- Agent planning
-- Multilingual prompt handling
-- Clarification context
-- Action dependencies
-- Email recipient safety
-- Invalid and truncated AI responses
+| Check | Result |
+| --- | --- |
+| Backend tests | 754 passed |
+| Subtests | 51 passed |
+| Backend dependencies | No broken requirements |
+| TypeScript | Passed |
+| ESLint | Passed |
+| npm audit | Zero vulnerabilities |
+| Production build | Passed |
+| Artifact download stress test | 30/30 passed |
+| Multilingual document generation | Verified |
+| Gmail integration | Verified |
+| Calendar integration | Verified |
+| Backend speech-to-text | Verified |
+| Telugu and Hindi speech playback | Verified |
 
-## Sarvam Integration Verification
+One known dependency deprecation warning remains.
 
-To verify the Sarvam integration without making
-a live inference request:
+These results represent development verification, not comprehensive production reliability benchmarks.
 
-    python -m backend.scripts.verify_sarvam
+## Security
 
-To explicitly run a live inference request:
+- Structured AI output validation.
+- Allowlisted tools and validated parameters.
+- Explicit approval for external write actions.
+- Approval payload integrity verification.
+- Encrypted OAuth token storage.
+- User ownership checks.
+- Duplicate execution prevention.
+- Artifact checksum verification.
+- Execution audit logs.
+- Server-side secret management.
 
-    python -m backend.scripts.verify_sarvam --live
+## Current Limitations
 
-## Multilingual Planner Verification
+- Development-only authentication and API proxy.
+- Public multi-user deployment is not yet supported.
+- Google OAuth testing-mode restrictions.
+- Intermittent artifact download failures previously observed.
+- Generated educational content may require review.
+- Browser microphone verification is pending.
+- Full interface localization is pending.
+- Multi-process execution and crash recovery require further work.
+- Some Sarvam model versions require specific account access.
 
-Dry run:
+## Roadmap
 
-    python -m backend.scripts.verify_agent_planner --scenario english
-
-Live English verification:
-
-    python -m backend.scripts.verify_agent_planner --scenario english --live
-
-Live Telugu verification:
-
-    python -m backend.scripts.verify_agent_planner --scenario telugu --live
-
-Live Hindi verification:
-
-    python -m backend.scripts.verify_agent_planner --scenario hindi --live
-
-Live requests require a valid API key and may consume
-Sarvam API credits.
-
-Verification scripts generate and validate execution plans.
-They do not execute the proposed actions.
-
-## Security and Responsible AI
-
-### Implemented Controls
-
-- Environment-based secret management
-- Structured AI output validation
-- Supported action validation
-- Action dependency validation
-- Rejection of invalid and incomplete AI responses
-- Email recipient safety validation
-- Separation of planning and execution
-
-### Planned Execution Controls
-
-- Backend-controlled tool authorization
-- Tool-specific parameter validation
-- Explicit approval for external write operations
-- Approval payload verification
-- Encrypted OAuth token storage
-- Idempotent execution
-- User data isolation
-- Verified execution results
-- Execution audit logs
-- Secure artifact downloads
-
-The current application is a local development prototype.
-
-Authentication, execution authorization, external integration
-security and production deployment are still under development.
-
-Karya AI is not ready for unrestricted public use.
-
-## Development Roadmap
-
-### Day 1 - Backend Foundation and Agent Intelligence
-
-- [x] Project environment setup
-- [x] Backend project structure
-- [x] Application configuration
-- [x] FastAPI foundation
-- [x] Database connection
-- [x] Database models, migrations and schemas
-- [x] Sarvam AI integration
-- [x] Multilingual Agent Planner
-- [ ] Tool Registry
-- [ ] FirstMove Engine
-- [ ] Workflow Execution Engine
-- [ ] DOCX document generation
-- [ ] Final Day 1 backend verification
-
-### Day 2 - Real-World Integrations
-
-- [ ] Google OAuth
-- [ ] Gmail integration
-- [ ] Google Calendar integration
-- [ ] Approval-controlled external actions
-
-### Day 3 - Frontend and Voice
-
-- [ ] Responsive web interface
-- [ ] Workflow visualization
-- [ ] Artifact downloads
-- [ ] Multilingual speech-to-text
-- [ ] Multilingual text-to-speech
-
-### Day 4 - Testing and Deployment
-
-- [ ] End-to-end testing
-- [ ] Security verification
-- [ ] Backend deployment
-- [ ] Frontend deployment
-
-### Day 5 - Demo and Final Submission
-
-- [ ] Demo workflow verification
-- [ ] Demo video
-- [ ] Final documentation
-- [ ] Hackathon submission
+- Production authentication.
+- Secure multi-user deployment.
+- PostgreSQL and durable artifact storage.
+- Workflow recovery and reliability.
+- Full multilingual interface localization.
+- Additional productivity tools.
 
 ## Acknowledgements
 
@@ -441,8 +261,16 @@ Built for the Sarvam Year-End Hackathon 2026.
 
 Powered by Sarvam AI.
 
-- Website: https://www.sarvam.ai
-- Documentation: https://docs.sarvam.ai
+- https://www.sarvam.ai
+- https://docs.sarvam.ai
+
+## Developer
+
+Namburi Venkata Sai Maruthi Sashank
+
+B.Tech - Computer Science and Engineering (AI & ML)
+
+GitHub: https://github.com/Namburisashank
 
 ---
 

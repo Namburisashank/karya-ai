@@ -45,7 +45,7 @@ class DocumentContentServiceTests(TestCase):
         self.assertEqual(result.model, "sarvam-105b")
         self.assertEqual(result.latency_ms, 123)
         self.assertEqual(result.usage.total_tokens, 90)
-        self.assertEqual(result.prompt_version, "1.0.0")
+        self.assertEqual(result.prompt_version, "1.1.0")
 
     def test_native_json_schema_forwarded(self):
         self.generate()

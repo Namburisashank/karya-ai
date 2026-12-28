@@ -440,3 +440,67 @@ def build_planner_system_prompt(language):
         _original_build_planner_system_prompt(language)
         + '\n\nCALENDAR TEMPORAL VALIDATION RULES:\n\n- Preserve the exact date and time requested by the user.\n- For Asia/Kolkata, use the UTC offset +05:30.\n- Never use +05:00 for Indian Standard Time.\n- Both timestamps must include the correct timezone offset.\n- End time must be strictly later than start time.\n- For a same-day event, start_time and end_time must have\n  the same calendar date.\n- When checking availability before creating an event,\n  reuse the exact same start_time, end_time and timezone\n  in both actions.\n- If the user says "only if free", the event creation\n  action must directly depend on the availability action.\n- Do not add attendees unless explicitly supported.\n- Before returning JSON, verify every calendar timestamp\n  against the original user request.\n- Never invent or silently change dates or times.\n\n'
     )
+
+
+_previous_calendar_prompt = build_planner_system_prompt
+
+
+def build_planner_system_prompt(language):
+    return _previous_calendar_prompt(language) + """
+
+CALENDAR PARAMETER EXAMPLES V2
+
+Calendar actions require actual parameter values.
+Never return empty parameters for a calendar action.
+
+Example availability parameters:
+{
+    "start_time": "2027-01-15T15:00:00+05:30",
+    "end_time": "2027-01-15T16:00:00+05:30",
+    "timezone": "Asia/Kolkata"
+}
+
+Example event creation parameters:
+{
+    "title": "Practice session",
+    "start_time": "2027-01-15T15:00:00+05:30",
+    "end_time": "2027-01-15T16:00:00+05:30",
+    "timezone": "Asia/Kolkata"
+}
+
+These values are examples only.
+Use the actual date, time and title supplied by the user.
+
+IMPORTANT:
+- Use start_time, not start or start_date.
+- Use end_time, not end or end_date.
+- Timestamps must be strings, not nested objects.
+- Use timezone, not time_zone.
+- Never include approval, attendees, calendar_id,
+  availability, status or requires_approval in parameters.
+- Convert explicitly supplied IST times to +05:30.
+- Convert 3 PM to 15:00:00 and 4 PM to 16:00:00.
+
+APPROVAL RULES
+
+Approval is an execution-stage operation.
+Approval status is NEVER missing planning information.
+Do not ask whether the user approves during planning.
+Do not add approval status to missing_information.
+Do not create a separate approval action.
+The backend independently enforces human approval.
+
+When the user requests availability checking followed
+by event creation only if free:
+1. Propose check_calendar_availability.
+2. Propose create_calendar_event.
+3. Set the event action depends_on to the sequence
+   number of the availability action.
+4. Include complete parameters in both actions.
+5. Use missing_information=[] if all required
+   scheduling information has been provided.
+
+Never claim the slot is free before checking it.
+Never claim that approval has been granted.
+Return only the requested ExecutionPlan JSON.
+"""

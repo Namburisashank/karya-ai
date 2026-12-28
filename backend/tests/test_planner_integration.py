@@ -186,7 +186,7 @@ def test_provider_configuration(
     options = mock_provider.call_args.kwargs
 
     assert options["temperature"] == 0.1
-    assert options["max_tokens"] == 4096
+    assert options["max_tokens"] == 8192
     assert options["reasoning_effort"] == "low"
 
     response_format = options["response_format"]

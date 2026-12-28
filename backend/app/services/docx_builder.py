@@ -1,8 +1,9 @@
-﻿from io import BytesIO
+from io import BytesIO
 
 from docx import Document
 from docx.shared import Pt, Inches, RGBColor
 from docx.oxml.ns import qn
+from docx.oxml import OxmlElement
 
 from ..core.enums import Language
 from ..schemas.document_content import DocumentContent
@@ -96,16 +97,34 @@ class DOCXBuilder:
 
                 label = document.add_paragraph()
 
-                label.add_run(example.language).bold = True
+                label_run = label.add_run(
+                    example.language.upper()
+                )
+                label_run.bold = True
+                label_run.font.size = Pt(9)
+                label_run.font.color.rgb = RGBColor.from_string("475569")
+
+                label.paragraph_format.space_before = Pt(8)
+                label.paragraph_format.space_after = Pt(3)
+                label.paragraph_format.keep_with_next = True
 
                 code = document.add_paragraph()
 
                 code.paragraph_format.left_indent = Inches(0.2)
+                code.paragraph_format.right_indent = Inches(0.15)
+                code.paragraph_format.space_before = Pt(4)
+                code.paragraph_format.space_after = Pt(10)
+                code.paragraph_format.line_spacing = 1.0
+
+                shading = OxmlElement("w:shd")
+                shading.set(qn("w:fill"), "F1F5F9")
+                code._p.get_or_add_pPr().append(shading)
 
                 run = code.add_run(example.code)
 
                 run.font.name = "Consolas"
                 run.font.size = Pt(9)
+                run.font.color.rgb = RGBColor.from_string("1E293B")
 
                 fonts = run._element.get_or_add_rPr().rFonts
 

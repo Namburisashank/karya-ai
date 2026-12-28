@@ -1,6 +1,8 @@
 """Bounded, plain-text document contract; not a file or execution request."""
 from typing import Annotated
 import unicodedata
+import ast
+import warnings
 
 from pydantic import ConfigDict, Field, field_validator, model_validator
 
@@ -42,12 +44,111 @@ class DocumentCodeExample(RequestSchema):
     def safe_text(cls, value: str) -> str:
         return _validate_text(value)
 
+    @model_validator(mode="after")
+    def validate_code_example(self):
+        if self.code.strip().startswith("```"):
+            raise ValueError("Code must not contain Markdown fences.")
+
+        if self.language.strip().lower() in {"python", "python3", "py"}:
+            try:
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore", SyntaxWarning)
+                    ast.parse(self.code)
+            except (SyntaxError, ValueError, RecursionError):
+                raise ValueError(
+                    "Python code must be a complete, syntactically valid snippet."
+                ) from None
+
+        return self
+
 
 class DocumentSection(RequestSchema):
     heading: ShortText
     paragraphs: list[ParagraphText] = Field(max_length=8)
     bullets: list[BulletText] = Field(max_length=12)
     code_examples: list[DocumentCodeExample] = Field(max_length=3)
+
+    @model_validator(mode="before")
+    @classmethod
+    def recover_invalid_python_examples(cls, value):
+        if not isinstance(value, dict):
+            return value
+
+        examples = value.get("code_examples")
+
+        if not isinstance(examples, list) or len(examples) > 3:
+            return value
+
+        valid_examples = []
+        omitted = 0
+
+        for example in examples:
+            if not isinstance(example, dict):
+                valid_examples.append(example)
+                continue
+
+            language = example.get("language")
+            code = example.get("code")
+
+            # Preserve normal schema validation for malformed fields.
+            if (
+                set(example) != {"language", "code"}
+                or not isinstance(language, str)
+                or not isinstance(code, str)
+                or not 1 <= len(language) <= 40
+                or not 1 <= len(code) <= 3000
+            ):
+                valid_examples.append(example)
+                continue
+
+            # Unsafe text must still fail validation.
+            _validate_text(language)
+            _validate_text(code)
+
+            if language.strip().lower() not in {
+                "python", "python3", "py"
+            }:
+                valid_examples.append(example)
+                continue
+
+            try:
+                DocumentCodeExample.model_validate(example)
+            except ValueError:
+                omitted += 1
+            else:
+                valid_examples.append(example)
+
+        if not omitted:
+            return value
+
+        paragraphs = value.get("paragraphs")
+        bullets = value.get("bullets")
+
+        # Never replace an otherwise empty section with only a warning.
+        if not isinstance(paragraphs, list) or not isinstance(bullets, list):
+            return value
+
+        if not (paragraphs or bullets or valid_examples):
+            return value
+
+        notice = (
+            f"Code quality notice: {omitted} generated Python "
+            "example(s) were omitted because they did not pass "
+            "syntax validation."
+        )
+
+        updated = dict(value)
+        updated["code_examples"] = valid_examples
+
+        if len(paragraphs) < 8:
+            updated["paragraphs"] = [*paragraphs, notice]
+        elif len(bullets) < 12:
+            updated["bullets"] = [*bullets, notice]
+        else:
+            # Do not silently remove examples without disclosure.
+            return value
+
+        return updated
 
     @field_validator("heading")
     @classmethod

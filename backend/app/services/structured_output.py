@@ -216,4 +216,4 @@ class StructuredOutputService:
         )
 
 
-structured_output_service = StructuredOutputService()
+structured_output_service = StructuredOutputService(diagnostics=True)
